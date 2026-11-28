@@ -50,4 +50,24 @@ class HelperTest extends \PHPUnit\Framework\TestCase
             array('not-an-ip/24'),
         );
     }
+
+    /**
+     * @dataProvider ipV6NormalizeProvider
+     */
+    public function testIpV6Normalize($ip, $expected)
+    {
+        $this->assertSame($expected, Helper::ipV6Normalize($ip));
+    }
+
+    public function ipV6NormalizeProvider()
+    {
+        return array(
+            array('::ffff:192.0.2.128', '0:0:0:0:0:ffff:c000:280'),
+            array('::ffff:10.0.0.1', '0:0:0:0:0:ffff:a00:1'),
+            array('::ffff:0.0.0.1', '0:0:0:0:0:ffff:0:1'),
+            array('::ffff:255.255.255.255', '0:0:0:0:0:ffff:ffff:ffff'),
+            array('2001:db8::1', '2001:db8:0:0:0:0:0:1'),
+            array('::1', '0:0:0:0:0:0:0:1'),
+        );
+    }
 }
