@@ -70,4 +70,22 @@ class HelperTest extends \PHPUnit\Framework\TestCase
             array('::1', '0:0:0:0:0:0:0:1'),
         );
     }
+
+    /**
+     * @dataProvider mappedIpIsPrivateNetworkProvider
+     */
+    public function testIpIsPrivateNetworkWithNormalizedMappedAddress($ip, $expected)
+    {
+        $this->assertSame($expected, Helper::ipIsPrivateNetwork(Helper::ipV6Normalize($ip), 'v6'));
+    }
+
+    public function mappedIpIsPrivateNetworkProvider()
+    {
+        return array(
+            array('::ffff:127.0.0.1', true),
+            array('::1', true),
+            array('::ffff:8.8.0.1', false),
+            array('::ffff:192.0.2.128', false),
+        );
+    }
 }
