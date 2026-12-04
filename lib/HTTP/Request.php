@@ -391,19 +391,19 @@ class Request
                     if ( $option_value ) {
                         $temp_options[CURLOPT_SSL_VERIFYPEER] = (bool)$option_value;      // Boolean
                         $temp_options[CURLOPT_SSL_VERIFYHOST] = (int)(bool)$option_value; // Int 0|1
-                        unset($this->options[$option_name]);
                     }
+                    unset($this->options[$option_name]);
                     break;
                 case 'sslcertificates':
-                    $temp_options[CURLOPT_CAINFO] = $option_name; // String
+                    $temp_options[CURLOPT_CAINFO] = $option_value; // String
                     unset($this->options[$option_name]);
                     break;
                 case 'headers':
-                    $temp_options[CURLOPT_HTTPHEADER] = $option_name; // String[]
+                    $temp_options[CURLOPT_HTTPHEADER] = $option_value; // String[]
                     unset($this->options[$option_name]);
                     break;
                 case 'user-agent':
-                    $temp_options[CURLOPT_USERAGENT] = $option_name; // String
+                    $temp_options[CURLOPT_USERAGENT] = $option_value; // String
                     unset($this->options[$option_name]);
                     break;
 
