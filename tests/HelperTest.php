@@ -52,6 +52,44 @@ class HelperTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * @dataProvider ipV6NormalizeProvider
+     */
+    public function testIpV6Normalize($ip, $expected)
+    {
+        $this->assertSame($expected, Helper::ipV6Normalize($ip));
+    }
+
+    public function ipV6NormalizeProvider()
+    {
+        return array(
+            array('::ffff:192.0.2.128', '0:0:0:0:0:ffff:c000:280'),
+            array('::ffff:10.0.0.1', '0:0:0:0:0:ffff:a00:1'),
+            array('::ffff:0.0.0.1', '0:0:0:0:0:ffff:0:1'),
+            array('::ffff:255.255.255.255', '0:0:0:0:0:ffff:ffff:ffff'),
+            array('2001:db8::1', '2001:db8:0:0:0:0:0:1'),
+            array('::1', '0:0:0:0:0:0:0:1'),
+        );
+    }
+
+    /**
+     * @dataProvider mappedIpIsPrivateNetworkProvider
+     */
+    public function testIpIsPrivateNetworkWithNormalizedMappedAddress($ip, $expected)
+    {
+        $this->assertSame($expected, Helper::ipIsPrivateNetwork(Helper::ipV6Normalize($ip), 'v6'));
+    }
+
+    public function mappedIpIsPrivateNetworkProvider()
+    {
+        return array(
+            array('::ffff:127.0.0.1', true),
+            array('::1', true),
+            array('::ffff:8.8.0.1', false),
+            array('::ffff:192.0.2.128', false),
+          );
+    }
+
+    /**
      * @dataProvider ipV6ReduceProvider
      */
     public function testIpV6Reduce($ip, $expected)
