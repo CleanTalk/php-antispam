@@ -481,9 +481,25 @@ class Helper
     public static function ipV6Reduce($ip)
     {
         if (strpos($ip, ':') !== false) {
-            $ip = preg_replace('/:0{1,4}/', ':', $ip);
-            $ip = preg_replace('/:{2,}/', '::', $ip);
-            $ip = strpos($ip, '0') === 0 && substr($ip, 1) !== false ? substr($ip, 1) : $ip;
+            // Expanding "::" to zero hextets, so that all zero runs can be compared
+            if (strpos($ip, '::') !== false && strpos($ip, '.') === false) {
+                $ip = str_replace('::', str_repeat(':0', 8 - substr_count($ip, ':')) . ':', $ip);
+                $ip = strpos($ip, ':') === 0 ? '0' . $ip : $ip;
+                $ip = substr($ip, -1) === ':' ? $ip . '0' : $ip;
+            }
+            // Removing leading zeros from hextets
+            $ip = preg_replace('/(^|:)0+(?=[0-9a-f])/i', '$1', $ip);
+            // Replacing only the longest run of two or more zero hextets with "::"
+            if (strpos($ip, '::') === false && preg_match_all('/(?:^|:)0(?::0)+(?=:|$)/', $ip, $matches, PREG_OFFSET_CAPTURE)) {
+                $longest = $matches[0][0];
+                foreach ($matches[0] as $match) {
+                    if (substr_count($match[0], '0') > substr_count($longest[0], '0')) {
+                        $longest = $match;
+                    }
+                }
+                $length = strlen($longest[0]) + (substr($ip, $longest[1] + strlen($longest[0]), 1) === ':' ? 1 : 0);
+                $ip = substr_replace($ip, '::', $longest[1], $length);
+            }
         }
 
         return $ip;
