@@ -737,7 +737,7 @@ class CleantalkAntispam
     public function setSubmitTime($submit_time = null)
     {
         $this->fluidCallStack(__FUNCTION__);
-        if (is_numeric($submit_time) && (int)$submit_time >= 0) {
+        if (is_numeric($submit_time) && (float)$submit_time >= 0) {
             $this->submit_time = (int)$submit_time;
         } else {
             $this->submit_time = null;

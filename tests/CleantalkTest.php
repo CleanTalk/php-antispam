@@ -37,6 +37,13 @@ class CleantalkTest extends \PHPUnit\Framework\TestCase
         );
     }
 
+    public function testNegativeFractionalSubmitTimeIsIgnored()
+    {
+        $data = $this->getRequestData((new CleantalkAntispam('key'))->setSubmitTime('-0.5'));
+
+        $this->assertObjectNotHasAttribute('submit_time', $data);
+    }
+
     public function testInvalidBehaviourSignalsAreIgnored()
     {
         $data = $this->getRequestData(
