@@ -86,6 +86,27 @@ $cleantalk_antispam
 
 By default, a missing token alone does not block the request. With this method, `handle()` immediately returns a blocking verdict when the token is missing or invalid, without sending a request to the cloud.
 
+## Additional behaviour signals
+
+These methods are useful when Bot Detector is not used, or when your integration collects its own signals (for example, after migrating from library version 2.x).
+
+| Method | API parameter | Description |
+|---|---|---|
+| `setSubmitTime($seconds)` | `submit_time` | Seconds from the form page load till the form submit. Not needed when Bot Detector and `setEventTokenEnabled(1)` are used. Negative or non-numeric values are ignored. |
+| `setHoneypotField($status)` | `honeypot_field` | Result of your honeypot check: `1` — the hidden field is empty (passed), `0` — the hidden field is filled (bot). Other values are ignored. |
+| `setSenderInfo($array)` | `sender_info` | Extra sender data merged into `sender_info`, for example `array('has_scrolled' => 1)`. Your values may override `REFFERRER`; the offline flags are always set by the library. |
+
+```php
+$api_result = (new CleantalkAntispam($api_key))
+    ->useContactFormCheck()
+    ->setEmail($email)
+    ->setMessage($message)
+    ->setSubmitTime(time() - $_SESSION['form_shown_at'])
+    ->setHoneypotField(empty($_POST['website']) ? 1 : 0)
+    ->setSenderInfo(array('has_scrolled' => $has_scrolled ? 1 : 0))
+    ->handle();
+```
+
 ## Offline protection
 
 See [Offline mode in the README](README.md#step-6-optional-offline-mode) for setup and limitations. The local check compares the `ct_js_check` cookie with the expected hash; it is basic protection, not a replacement for cloud spam analysis.
@@ -144,8 +165,9 @@ Without this method call, forced offline mode continues to make only the local J
 | `js_on` | `1` when an event token is available, otherwise `0` |
 | `agent` | Identifies the php-antispam library |
 | `all_headers` | HTTP headers of the current request with sensitive headers removed |
-| `sender_info` | Referrer, when available; `ct_offline_mode: 1` and `ct_offline_allow: 1` for the additional cloud check after a local allow |
-| `submit_time` | Not sent; not required when Bot Detector and `event_token_enabled` are used |
+| `sender_info` | Referrer, when available, plus data from `setSenderInfo()`; `ct_offline_mode: 1` and `ct_offline_allow: 1` for the additional cloud check after a local allow |
+| `submit_time` | Sent only when set with `setSubmitTime()`; not required when Bot Detector and `event_token_enabled` are used |
+| `honeypot_field` | Sent only when set with `setHoneypotField()` |
 
 ## Custom form data containers
 

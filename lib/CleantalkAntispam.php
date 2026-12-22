@@ -63,6 +63,21 @@ class CleantalkAntispam
     private $ip;
 
     /**
+     * @var int|null Form filling time in seconds
+     */
+    private $submit_time = null;
+
+    /**
+     * @var int|null Honeypot check status: 1 - the honeypot field is empty, 0 - the honeypot field is filled
+     */
+    private $honeypot_field = null;
+
+    /**
+     * @var array Custom data to be merged into the sender_info parameter
+     */
+    private $custom_sender_info = array();
+
+    /**
      * @var string Method name for the CleanTalk API request
      */
     private $method_name;
@@ -478,8 +493,11 @@ class CleantalkAntispam
      */
     private function prepareCleanTalkRequestData($offline_allow_confirmation = false)
     {
-        $sender_info = array(
-            'REFFERRER' => !empty($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '',
+        $sender_info = array_merge(
+            array(
+                'REFFERRER' => !empty($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '',
+            ),
+            $this->custom_sender_info
         );
         if ($offline_allow_confirmation) {
             $sender_info['ct_offline_mode'] = 1;
@@ -501,6 +519,12 @@ class CleantalkAntispam
         );
         if ( isset($this->event_token_enabled) ) {
             $data['event_token_enabled'] = $this->event_token_enabled;
+        }
+        if ( isset($this->submit_time) ) {
+            $data['submit_time'] = $this->submit_time;
+        }
+        if ( isset($this->honeypot_field) ) {
+            $data['honeypot_field'] = $this->honeypot_field;
         }
         return @json_encode($data);
     }
@@ -701,6 +725,64 @@ class CleantalkAntispam
     {
         $this->fluidCallStack(__FUNCTION__);
         $this->event_token = $event_token;
+        return $this;
+    }
+
+    /**
+     * Set the form filling time. Useful when the Bot Detector is not used.
+     *
+     * @param int|null $submit_time Seconds from the form page load till the form submit
+     * @return $this
+     */
+    public function setSubmitTime($submit_time = null)
+    {
+        $this->fluidCallStack(__FUNCTION__);
+        if (is_numeric($submit_time) && (float)$submit_time >= 0) {
+            $this->submit_time = (int)$submit_time;
+        } else {
+            $this->submit_time = null;
+            if ($submit_time !== null) {
+                $this->setImprovementSuggestion('average', 'Submit time must be a non-negative number of seconds, the value has been ignored', 'setSubmitTime()');
+            }
+        }
+        return $this;
+    }
+
+    /**
+     * Set the honeypot check status.
+     *
+     * @param int|bool|null $honeypot_field 1 - the honeypot field is empty (passed), 0 - the honeypot field is filled (bot)
+     * @return $this
+     */
+    public function setHoneypotField($honeypot_field = null)
+    {
+        $this->fluidCallStack(__FUNCTION__);
+        if (is_bool($honeypot_field) || in_array($honeypot_field, array(0, 1, '0', '1'), true)) {
+            $this->honeypot_field = (int)$honeypot_field;
+        } else {
+            $this->honeypot_field = null;
+            if ($honeypot_field !== null) {
+                $this->setImprovementSuggestion('average', 'Honeypot field status must be 1 (empty) or 0 (filled), the value has been ignored', 'setHoneypotField()');
+            }
+        }
+        return $this;
+    }
+
+    /**
+     * Set additional sender info data, e.g. array('has_scrolled' => 1).
+     * The values are merged into the sender_info parameter and may override the default ones.
+     *
+     * @param array $sender_info
+     * @return $this
+     */
+    public function setSenderInfo($sender_info)
+    {
+        $this->fluidCallStack(__FUNCTION__);
+        if (is_array($sender_info)) {
+            $this->custom_sender_info = $sender_info;
+        } else {
+            $this->setImprovementSuggestion('average', 'Sender info must be an array, the value has been ignored', 'setSenderInfo()');
+        }
         return $this;
     }
 
